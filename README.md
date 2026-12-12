@@ -27,6 +27,14 @@ A full-stack Python **Flask + SQLite + HTML/CSS/JavaScript** web application for
 6. **Reports & Analytics (`/reports`)** — Category distribution charts, urgency/status breakdowns, area coverage table, and CSV export (`/api/reports/export`).
 
 ## Running Locally
+# Build and start the application
+docker compose up -d --build
+
+# Check running container
+docker compose ps
+
+# Stop the application
+docker compose down
 
 ```powershell
 # 1. Activate virtual environment (or create one with: py -m venv .venv)
