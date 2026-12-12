@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | DRRAS{% endblock %}
+{% block page_title %}Admin Command Dashboard{% endblock %}
+{% block page_subtitle %}Real-time overview of disaster zones, supply stock, and active data structures{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('views.requests_page') }}" class="btn btn-secondary">+ New Request</a>
+<button id="btnDashboardAutoAllocate" class="btn btn-primary" onclick="runDashboardAutoAllocate()">
+  &#9889; Auto-Allocate Queue
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- KPI Summary -->
+<section class="kpi-grid" id="kpiGrid">
+  <div class="kpi-card">
+    <div class="kpi-label">Active Disaster Zones</div>
+    <div class="kpi-value" id="kpiZones">--</div>
+    <div class="kpi-meta" id="kpiCritical">Loading...</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Available Resource Units</div>
+    <div class="kpi-value" id="kpiUnits">--</div>
+    <div class="kpi-meta" id="kpiLowStock">Loading...</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Pending Requests</div>
+    <div class="kpi-value" id="kpiPending">--</div>
+    <div class="kpi-meta" id="kpiQueueSplit">Loading...</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Completed Allocations</div>
+    <div class="kpi-value" id="kpiAllocated">--</div>
+    <div class="kpi-meta" id="kpiHubs">Loading...</div>
+  </div>
+</section>
+
+<!-- Live Core Data Structures Monitor -->
+<section>
+  <div class="grid-4">
+    <!-- 1. FIFO Queue -->
+    <div class="card ds-card ds-queue">
+      <div class="card-header">
+        <div>
+          <div class="card-title">1. FIFO Intake Queue</div>
+          <div class="card-subtitle">O(1) Enqueue / Dequeue</div>
+        </div>
+        <span class="badge badge-queued" id="dsQueueSize">0 items</span>
+      </div>
+      <div class="card-body">
+        <div class="ds-list" id="dsQueueList"></div>
+        <div style="margin-top: 12px;">
+          <button class="btn btn-secondary btn-sm" style="width: 100%;" onclick="triageNextFromDashboard()">
+            Dequeue Next &rarr; Priority Heap
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Priority Queue (Max-Heap) -->
+    <div class="card ds-card ds-heap">
+      <div class="card-header">
+        <div>
+          <div class="card-title">2. Max-Heap Priority Queue</div>
+          <div class="card-subtitle">O(log n) Push / Pop</div>
+        </div>
+        <span class="badge badge-critical" id="dsHeapSize">0 items</span>
+      </div>
+      <div class="card-body">
+        <div class="ds-list" id="dsHeapList"></div>
+        <div style="margin-top: 12px;">
+          <button class="btn btn-primary btn-sm" style="width: 100%;" onclick="allocateTopFromDashboard()">
+            Pop Top &amp; Allocate Resource
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Adjacency List Graph -->
+    <div class="card ds-card ds-graph">
+      <div class="card-header">
+        <div>
+          <div class="card-title">3. Adjacency List Graph</div>
+          <div class="card-subtitle">Dijkstra Shortest Path &amp; BFS</div>
+        </div>
+        <span class="badge badge-open" id="dsGraphCounts">0N / 0E</span>
+      </div>
+      <div class="card-body">
+        <div class="ds-list" id="dsGraphSummary"></div>
+        <div style="margin-top: 12px;">
+          <a href="{{ url_for('views.areas') }}" class="btn btn-secondary btn-sm" style="width: 100%;">
+            Open Road Network &amp; Route Finder
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Hash Dictionary -->
+    <div class="card ds-card ds-dict">
+      <div class="card-header">
+        <div>
+          <div class="card-title">4. HashDictionary Store</div>
+          <div class="card-subtitle">O(1) Chained Hash Map</div>
+        </div>
+        <span class="badge badge-medium" id="dsDictCount">0 entries</span>
+      </div>
+      <div class="card-body">
+        <div class="ds-list" id="dsDictStats"></div>
+        <div style="margin-top: 12px;">
+          <a href="{{ url_for('views.inventory') }}" class="btn btn-secondary btn-sm" style="width: 100%;">
+            Inspect Inventory Dictionary
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Network Map + Low Stock Alerts -->
+<section class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Live Supply &amp; Disaster Road Network</div>
+        <div class="card-subtitle">Squares = Supply Hubs &bull; Circles = Disaster Zones</div>
+      </div>
+      <a href="{{ url_for('views.areas') }}" class="btn btn-secondary btn-sm">Manage Graph</a>
+    </div>
+    <div class="card-body">
+      <div class="graph-canvas-wrap">
+        <svg id="dashboardGraphSvg" class="graph-svg"></svg>
+      </div>
+      <div class="graph-legend">
+        <span class="legend-item"><span class="legend-swatch" style="background:#3b82f6;"></span> Supply Hub</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#ef4444;"></span> Critical Zone</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#f97316;"></span> High Zone</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#22c55e;"></span> Open Road</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b;"></span> Damaged Road</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#ef4444;"></span> Blocked Road</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Low-Stock Alerts &amp; Recent Dispatches</div>
+        <div class="card-subtitle">Resources below minimum threshold &amp; latest allocations</div>
+      </div>
+      <a href="{{ url_for('views.allocations') }}" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    <div class="card-body">
+      <div id="lowStockAlerts" style="margin-bottom: 16px;"></div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Area</th>
+              <th>Resource</th>
+              <th>Qty</th>
+              <th>Route</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="recentAllocationsBody">
+            <tr><td colspan="5" class="empty-state">Loading dispatches...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

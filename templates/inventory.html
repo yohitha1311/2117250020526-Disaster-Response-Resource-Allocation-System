@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Resource Inventory | DRRAS{% endblock %}
+{% block page_title %}Resource Inventory Management{% endblock %}
+{% block page_subtitle %}Track emergency supplies stored across hubs using HashDictionary O(1) indexing{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-primary" onclick="openResourceModal()">+ Add Resource</button>
+{% endblock %}
+
+{% block content %}
+<!-- HashDictionary Stats & Filters -->
+<section class="card">
+  <div class="card-body" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+    <div class="toolbar">
+      <select id="categoryFilter" onchange="loadResources()" style="width:auto;">
+        <option value="All">All Categories</option>
+        <option value="Medical">Medical</option>
+        <option value="Food & Water">Food &amp; Water</option>
+        <option value="Shelter">Shelter</option>
+        <option value="Rescue Gear">Rescue Gear</option>
+        <option value="Fuel & Power">Fuel &amp; Power</option>
+      </select>
+      <input type="text" id="searchFilter" placeholder="Search resource or hub..." oninput="loadResources()" style="width:240px;" />
+    </div>
+    <div id="dictStatsStrip" class="toolbar">
+      <span class="badge badge-hub">HashDictionary loading...</span>
+    </div>
+  </div>
+</section>
+
+<!-- Inventory Table -->
+<section class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Supply Stock Catalog</div>
+      <div class="card-subtitle">Automatically deducted when allocations are dispatched</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Resource Name</th>
+            <th>Category</th>
+            <th>Storage Hub</th>
+            <th>Quantity</th>
+            <th>Min Threshold</th>
+            <th>Stock Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="inventoryTableBody">
+          <tr><td colspan="8" class="empty-state">Loading resources...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Add / Edit Resource Modal -->
+<div id="resourceModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 id="resourceModalTitle" class="card-title">Add Resource</h2>
+      <button class="modal-close" onclick="closeModal('resourceModal')">&times;</button>
+    </div>
+    <form id="resourceForm" onsubmit="submitResourceForm(event)">
+      <div class="modal-body">
+        <input type="hidden" id="resId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="resName">Resource Name</label>
+            <input type="text" id="resName" required placeholder="e.g., Solar Lantern Kits" />
+          </div>
+          <div class="form-group">
+            <label for="resCategory">Category</label>
+            <select id="resCategory">
+              <option value="Medical">Medical</option>
+              <option value="Food & Water">Food &amp; Water</option>
+              <option value="Shelter">Shelter</option>
+              <option value="Rescue Gear">Rescue Gear</option>
+              <option value="Fuel & Power">Fuel &amp; Power</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="resQuantity">Quantity</label>
+            <input type="number" id="resQuantity" min="0" value="100" required />
+          </div>
+          <div class="form-group">
+            <label for="resUnit">Unit</label>
+            <input type="text" id="resUnit" required placeholder="kits, pallets, units" value="units" />
+          </div>
+          <div class="form-group">
+            <label for="resThreshold">Low-Stock Threshold</label>
+            <input type="number" id="resThreshold" min="0" value="25" required />
+          </div>
+          <div class="form-group">
+            <label for="resHub">Storage Supply Hub</label>
+            <select id="resHub" required></select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('resourceModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Resource</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Restock Modal -->
+<div id="restockModal" class="modal-backdrop">
+  <div class="modal-box" style="max-width:400px;">
+    <div class="modal-header">
+      <h2 class="card-title">Restock Resource</h2>
+      <button class="modal-close" onclick="closeModal('restockModal')">&times;</button>
+    </div>
+    <form onsubmit="submitRestockForm(event)">
+      <div class="modal-body">
+        <input type="hidden" id="restockResId" />
+        <p id="restockResLabel" style="margin-bottom:12px;font-weight:600;"></p>
+        <div class="form-group">
+          <label for="restockAmount">Units to Add</label>
+          <input type="number" id="restockAmount" min="1" value="50" required />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('restockModal')">Cancel</button>
+        <button type="submit" class="btn btn-success">Confirm Restock</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/inventory.js') }}"></script>
+{% endblock %}

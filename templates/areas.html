@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Disaster Areas &amp; Graph | DRRAS{% endblock %}
+{% block page_title %}Disaster Areas &amp; Road Network Graph{% endblock %}
+{% block page_subtitle %}Manage disaster zones, supply depots, road edges, and Dijkstra shortest-path routing{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-primary" onclick="openAreaModal()">+ Add Area / Hub</button>
+{% endblock %}
+
+{% block content %}
+<!-- Road Network Graph & Route Finder -->
+<section class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Interactive Road Network (Adjacency List Graph)</div>
+        <div class="card-subtitle">Visualize hubs, disaster severity, and road status</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="graph-canvas-wrap">
+        <svg id="areasGraphSvg" class="graph-svg"></svg>
+      </div>
+      <div class="graph-legend">
+        <span class="legend-item"><span class="legend-swatch" style="background:#3b82f6;"></span> Supply Hub</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#ef4444;"></span> Critical</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#f97316;"></span> High</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span> Shortest Path</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Shortest Path Route Finder (Dijkstra + BFS)</div>
+        <div class="card-subtitle">Finds minimum-distance unblocked route across the graph</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="routeSource">Source Hub / Area</label>
+          <select id="routeSource"></select>
+        </div>
+        <div class="form-group">
+          <label for="routeTarget">Target Disaster Zone</label>
+          <select id="routeTarget"></select>
+        </div>
+      </div>
+      <div style="margin-top: 14px; display: flex; gap: 10px;">
+        <button class="btn btn-primary" onclick="findShortestRoute()">Compute Shortest Path</button>
+        <button class="btn btn-secondary" onclick="clearHighlightedRoute()">Reset Highlight</button>
+      </div>
+      <div id="routeResultBox" style="margin-top: 16px;">
+        <div class="ds-item">Select a source and target node to run Dijkstra's algorithm.</div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:18px 0;" />
+
+      <div class="card-title" style="margin-bottom: 10px;">Add Road Connection (Graph Edge)</div>
+      <form id="roadForm" onsubmit="submitRoadForm(event)" class="form-grid">
+        <div class="form-group">
+          <label for="roadSource">From Area</label>
+          <select id="roadSource" required></select>
+        </div>
+        <div class="form-group">
+          <label for="roadTarget">To Area</label>
+          <select id="roadTarget" required></select>
+        </div>
+        <div class="form-group">
+          <label for="roadDistance">Distance (km)</label>
+          <input type="number" id="roadDistance" step="0.5" min="1" value="15" required />
+        </div>
+        <div class="form-group">
+          <label for="roadStatus">Road Status</label>
+          <select id="roadStatus">
+            <option value="Open">Open</option>
+            <option value="Damaged">Damaged (1.5x penalty)</option>
+            <option value="Blocked">Blocked (Impassable)</option>
+          </select>
+        </div>
+        <div class="form-group full-width">
+          <button type="submit" class="btn btn-success">Add Road Edge to Graph</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Disaster Areas Table -->
+<section class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Registered Disaster Areas &amp; Supply Depots</div>
+      <div class="card-subtitle">Indexed in O(1) via HashDictionary</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Role / Type</th>
+            <th>Region</th>
+            <th>Severity</th>
+            <th>Population</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="areasTableBody">
+          <tr><td colspan="8" class="empty-state">Loading areas...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Road Connections Table + Adjacency List View -->
+<section class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Road Connections (Graph Edges)</div>
+    </div>
+    <div class="card-body">
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Connection</th>
+              <th>Distance</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="roadsTableBody">
+            <tr><td colspan="4" class="empty-state">Loading roads...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Live Adjacency List Representation</div>
+        <div class="card-subtitle">Internal dictionary-of-lists stored in AdjacencyListGraph</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div id="adjacencyListView" class="ds-list" style="max-height: 320px;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Area Create/Edit Modal -->
+<div id="areaModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 id="areaModalTitle" class="card-title">Add Disaster Area / Hub</h2>
+      <button class="modal-close" onclick="closeModal('areaModal')">&times;</button>
+    </div>
+    <form id="areaForm" onsubmit="submitAreaForm(event)">
+      <div class="modal-body">
+        <input type="hidden" id="areaId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="areaName">Area Name</label>
+            <input type="text" id="areaName" required placeholder="e.g., Summit Valley" />
+          </div>
+          <div class="form-group">
+            <label for="areaRegion">Region</label>
+            <input type="text" id="areaRegion" required placeholder="e.g., North District" />
+          </div>
+          <div class="form-group">
+            <label for="areaType">Disaster / Facility Type</label>
+            <select id="areaType">
+              <option value="Flood">Flood</option>
+              <option value="Earthquake">Earthquake</option>
+              <option value="Wildfire">Wildfire</option>
+              <option value="Cyclone">Cyclone</option>
+              <option value="Landslide">Landslide</option>
+              <option value="Supply Depot">Supply Depot</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="areaSeverity">Severity</label>
+            <select id="areaSeverity">
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="areaPopulation">Affected Population</label>
+            <input type="number" id="areaPopulation" min="0" value="1000" required />
+          </div>
+          <div class="form-group">
+            <label for="areaStatus">Operational Status</label>
+            <select id="areaStatus">
+              <option value="Active">Active</option>
+              <option value="Contained">Contained</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="areaPosX">Map X (5 - 95)</label>
+            <input type="number" id="areaPosX" min="5" max="95" value="50" />
+          </div>
+          <div class="form-group">
+            <label for="areaPosY">Map Y (5 - 95)</label>
+            <input type="number" id="areaPosY" min="5" max="95" value="50" />
+          </div>
+          <div class="form-group full-width">
+            <label class="checkbox-row">
+              <input type="checkbox" id="areaIsHub" />
+              <span>Designate as Resource Supply Hub / Depot</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('areaModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Area</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/areas.js') }}"></script>
+{% endblock %}

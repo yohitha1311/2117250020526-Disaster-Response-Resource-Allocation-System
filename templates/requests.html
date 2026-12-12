@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Emergency Requests | DRRAS{% endblock %}
+{% block page_title %}Emergency Request Management{% endblock %}
+{% block page_subtitle %}Intake emergency requests via FIFO Queue and triage them into the Max-Heap Priority Queue{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-secondary" onclick="triageNextRequest()">Dequeue Next &rarr; Heap</button>
+<button class="btn btn-primary" onclick="triageAllRequests()">Triage All Queued</button>
+{% endblock %}
+
+{% block content %}
+<section class="grid-2">
+  <!-- Submit Request Form -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Submit New Emergency Request</div>
+        <div class="card-subtitle">Enters the FIFO Intake Queue (or optionally fast-tracks to Priority Heap)</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <form id="requestForm" onsubmit="submitRequestForm(event)" class="form-grid">
+        <div class="form-group">
+          <label for="reqArea">Target Disaster Area</label>
+          <select id="reqArea" required></select>
+        </div>
+        <div class="form-group">
+          <label for="reqResource">Resource Needed</label>
+          <select id="reqResource" required></select>
+        </div>
+        <div class="form-group">
+          <label for="reqQuantity">Quantity Requested</label>
+          <input type="number" id="reqQuantity" min="1" value="25" required />
+        </div>
+        <div class="form-group">
+          <label for="reqUrgency">Urgency Level</label>
+          <select id="reqUrgency">
+            <option value="Critical">Critical (Weight 100)</option>
+            <option value="High" selected>High (Weight 70)</option>
+            <option value="Medium">Medium (Weight 40)</option>
+            <option value="Low">Low (Weight 15)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="reqRequester">Requester / Field Lead</label>
+          <input type="text" id="reqRequester" value="Field Coordinator" required />
+        </div>
+        <div class="form-group">
+          <label for="reqNotes">Situation Notes</label>
+          <input type="text" id="reqNotes" placeholder="Optional briefing details..." />
+        </div>
+        <div class="form-group full-width">
+          <label class="checkbox-row">
+            <input type="checkbox" id="reqAutoTriage" />
+            <span>Auto-triage directly into Max-Heap Priority Queue (skip waiting in FIFO Queue)</span>
+          </label>
+        </div>
+        <div class="form-group full-width">
+          <button type="submit" class="btn btn-primary">Submit Emergency Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Live FIFO Intake Queue -->
+  <div class="card ds-card ds-queue">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Live FIFO Intake Queue (Arrival Order)</div>
+        <div class="card-subtitle">First-In, First-Out buffer awaiting triage into Priority Heap</div>
+      </div>
+      <span class="badge badge-queued" id="fifoQueueBadge">0 queued</span>
+    </div>
+    <div class="card-body">
+      <div id="fifoQueueContainer" class="ds-list" style="max-height: 290px;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- All Requests Table -->
+<section class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">All Emergency Requests</div>
+      <div class="card-subtitle">Priority Score = Severity Weight + Population Factor + Quantity Factor</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Disaster Area</th>
+            <th>Resource</th>
+            <th>Qty</th>
+            <th>Urgency</th>
+            <th>Priority Score</th>
+            <th>Requester</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="requestsTableBody">
+          <tr><td colspan="9" class="empty-state">Loading emergency requests...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/requests.js') }}"></script>
+{% endblock %}

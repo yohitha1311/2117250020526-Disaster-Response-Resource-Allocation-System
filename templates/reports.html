@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Reports &amp; Analytics | DRRAS{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+{% block page_subtitle %}Operational insights on resource distribution, demand coverage, and road readiness{% endblock %}
+
+{% block topbar_actions %}
+<a href="/api/reports/export" class="btn btn-primary">&#8681; Export Allocations CSV</a>
+{% endblock %}
+
+{% block content %}
+<section class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Units Allocated by Resource Category</div>
+    </div>
+    <div class="card-body">
+      <div id="chartCategoryAllocations" class="bar-chart"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Inventory Stock by Category</div>
+    </div>
+    <div class="card-body">
+      <div id="chartInventoryStock" class="bar-chart"></div>
+    </div>
+  </div>
+</section>
+
+<section class="grid-3">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Requests by Urgency</div>
+    </div>
+    <div class="card-body">
+      <div id="chartUrgency" class="bar-chart"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Requests by Lifecycle Status</div>
+    </div>
+    <div class="card-body">
+      <div id="chartStatus" class="bar-chart"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Road Network Health</div>
+    </div>
+    <div class="card-body">
+      <div id="chartRoadHealth" class="bar-chart"></div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Disaster Area Demand &amp; Resource Coverage Summary</div>
+      <div class="card-subtitle">Aggregated directly from SQLite operational tables</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Disaster Area</th>
+            <th>Region</th>
+            <th>Type</th>
+            <th>Severity</th>
+            <th>Population</th>
+            <th>Total Requests</th>
+            <th>Units Received</th>
+            <th>Avg Route (km)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="areaReportBody">
+          <tr><td colspan="9" class="empty-state">Loading analytics...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

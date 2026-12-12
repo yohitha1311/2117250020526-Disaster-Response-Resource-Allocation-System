@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Priority Allocation | DRRAS{% endblock %}
+{% block page_title %}Priority-Based Resource Allocation{% endblock %}
+{% block page_subtitle %}Dispatch top Max-Heap requests along Dijkstra's shortest unblocked road routes{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-secondary" onclick="allocateNext()">Allocate Top Priority (Pop)</button>
+<button class="btn btn-primary" onclick="autoAllocateAll()">&#9889; Auto-Allocate All Feasible</button>
+{% endblock %}
+
+{% block content %}
+<!-- Priority Heap Queue Candidates -->
+<section class="grid-2">
+  <div class="card ds-card ds-heap" style="grid-column: 1 / -1;">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Max-Heap Priority Queue &amp; Computed Shortest Routes</div>
+        <div class="card-subtitle" id="heapQueueInfo">Loading triaged requests...</div>
+      </div>
+      <div class="toolbar" id="queuedNotice"></div>
+    </div>
+    <div class="card-body">
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Request</th>
+              <th>Disaster Area</th>
+              <th>Resource &amp; Qty</th>
+              <th>Priority Score</th>
+              <th>Dijkstra Optimal Route</th>
+              <th>Feasibility</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="heapCandidatesBody">
+            <tr><td colspan="8" class="empty-state">Loading Priority Queue...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Internal Binary Heap Array View + Dispatch Log -->
+<section class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Internal Binary Heap Array Structure</div>
+      <div class="card-subtitle">Parent at index i, children at 2i+1 and 2i+2 inside MaxHeapPriorityQueue</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div id="heapArrayStrip" class="toolbar"></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Dispatched Resource Allocations</div>
+      <div class="card-subtitle">Track active convoys and mark deliveries completed</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Dispatch ID</th>
+            <th>Disaster Area</th>
+            <th>Resource</th>
+            <th>Qty</th>
+            <th>Source Hub</th>
+            <th>Route Path</th>
+            <th>Distance</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="allocationsHistoryBody">
+          <tr><td colspan="8" class="empty-state">Loading dispatch log...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/allocations.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Disaster Response Resource Allocation System{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar(false)"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+            <path d="M12 8v8M8 12h8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">DRRAS Command</div>
+          <div class="brand-subtitle">Resource Allocation</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Primary Navigation">
+        <div class="nav-section-label">Operations</div>
+        <a href="{{ url_for('views.dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+          <span class="nav-icon">&#9635;</span>
+          <span>Admin Dashboard</span>
+        </a>
+        <a href="{{ url_for('views.areas') }}" class="nav-link {% if active_page == 'areas' %}active{% endif %}">
+          <span class="nav-icon">&#9873;</span>
+          <span>Disaster Areas &amp; Graph</span>
+        </a>
+        <a href="{{ url_for('views.inventory') }}" class="nav-link {% if active_page == 'inventory' %}active{% endif %}">
+          <span class="nav-icon">&#9744;</span>
+          <span>Resource Inventory</span>
+        </a>
+        <a href="{{ url_for('views.requests_page') }}" class="nav-link {% if active_page == 'requests' %}active{% endif %}">
+          <span class="nav-icon">&#9993;</span>
+          <span>Emergency Requests</span>
+        </a>
+        <a href="{{ url_for('views.allocations') }}" class="nav-link {% if active_page == 'allocations' %}active{% endif %}">
+          <span class="nav-icon">&#9889;</span>
+          <span>Priority Allocation</span>
+        </a>
+        <a href="{{ url_for('views.reports') }}" class="nav-link {% if active_page == 'reports' %}active{% endif %}">
+          <span class="nav-icon">&#9783;</span>
+          <span>Reports &amp; Analytics</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="ds-badge-title">Core Data Structures Active</div>
+        <div class="ds-pill-grid">
+          <span class="ds-mini-pill">FIFO Queue</span>
+          <span class="ds-mini-pill">Max-Heap</span>
+          <span class="ds-mini-pill">Adj. Graph</span>
+          <span class="ds-mini-pill">Hash Dict</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger-btn" onclick="toggleSidebar(true)" aria-label="Open menu">
+            &#9776;
+          </button>
+          <div>
+            <h1 class="page-title">{% block page_title %}Command Dashboard{% endblock %}</h1>
+            <p class="page-subtitle">{% block page_subtitle %}Real-time emergency coordination &amp; resource dispatch{% endblock %}</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="live-indicator">
+            <span class="live-dot"></span> SQLite + In-Memory DS Synced
+          </span>
+          {% block topbar_actions %}{% endblock %}
+        </div>
+      </header>
+
+      <main class="content-area">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
